@@ -12,7 +12,12 @@ const PORT = process.env.PORT || 5000;
 // 🔥 Main SMS API route
 app.post("/send-sms", async (req, res) => {
   try {
-    const { mobile, name, order_id, status } = req.body;
+    const order = req.body;
+
+    const mobile = order.customer?.phone || "9999999999";
+    const name = order.customer?.first_name || "Customer";
+    const order_id = order.name || "1234";
+    const status = "order_created";
 
     if (!mobile) {
       return res.status(400).json({ error: "Mobile number missing" });
