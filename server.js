@@ -41,25 +41,26 @@ app.post("/send-sms", async (req, res) => {
 
     // 📲 MSG91 API call
     const response = await axios.post(
-      "https://api.msg91.com/api/v5/flow/",
+  "https://api.msg91.com/api/v5/flow/",
+  {
+    template_id: "69cbdc2eef9bfa0315021422",
+    sender: process.env.MSG91_SENDER_ID,
+    short_url: "0",
+    recipients: [
       {
-        sender: process.env.MSG91_SENDER_ID,
-        route: "4",
-        country: "91",
-        sms: [
-          {
-            message: message,
-            to: [mobile]
-          }
-        ]
-      },
-      {
-        headers: {
-          authkey: process.env.MSG91_AUTH_KEY,
-          "Content-Type": "application/json"
-        }
+        mobiles: mobile,
+        var1: name,
+        var2: order_id
       }
-    );
+    ]
+  },
+  {
+    headers: {
+      authkey: process.env.MSG91_AUTH_KEY,
+      "Content-Type": "application/json"
+    }
+  }
+);
 
     console.log("SMS Sent:", response.data);
 
