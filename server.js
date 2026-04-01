@@ -14,7 +14,12 @@ app.post("/send-sms", async (req, res) => {
   try {
     const order = req.body;
 
-    const mobile = order.customer?.phone || "9999999999";
+    const mobile = order.customer?.phone;
+
+if (!mobile) {
+  console.log("No phone number, SMS not sent");
+  return res.status(200).json({ message: "No phone number" });
+}
     const name = order.customer?.first_name || "Customer";
     const order_id = order.name || "1234";
     const status = "order_created";
