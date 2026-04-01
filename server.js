@@ -9,78 +9,87 @@ app.use(cors());
 
 const PORT = process.env.PORT || 5000;
 
-// 🔥 Main SMS API route
+// 🔥 MAIN ROUTE (Shopify webhook hit pannum)
 app.post("/send-sms", async (req, res) => {
   try {
+    console.log("📩 Webhook received:", JSON.stringify(req.body, null, 2));
+
     const order = req.body;
 
-    const mobile = order.customer?.phone;
-
-if (!mobile) {
-  console.log("No phone number, SMS not sent");
-  return res.status(200).json({ message: "No phone number" });
-}
-    const name = order.customer?.first_name || "Customer";
-    const order_id = order.name || "1234";
-    const status = "order_created";
+    let mobile = order.customer?.phone;
 
     if (!mobile) {
-      return res.status(400).json({ error: "Mobile number missing" });
+      console.log("❌ No phone number found");
+      return res.status(200).json({ message: "No phone number" });
     }
 
-    let template_id = "";
-    let message = "";
+    // 🔧 Clean mobile number (remove +, space, etc)
+    mobile = mobile.replace(/\D/g, "");
 
-    // 🎯 Status based message
-    if (status === "design_done") {
-      message = `Hello ${name}, your order #${order_id} design is completed. - NextPrint`;
-    } else if (status === "printing_done") {
-      message = `Hello ${name}, your order #${order_id} printing is completed. - NextPrint`;
-    } else if (status === "stitching_done") {
-      message = `Hello ${name}, your order #${order_id} stitching is completed. - NextPrint`;
-    } else if (status === "shipped") {
-      message = `Hello ${name}, your order #${order_id} has been shipped. - NextPrint`;
-    } else {
-      message = `Hello ${name}, your order #${order_id} status updated. - NextPrint`;
-    }
+    const name = order.customer?.first_name || "Customer";
+    const order_id = order.name || "1234";
 
-    // 📲 MSG91 API call
+    console.log("📱 Mobile:", mobile);
+    console.log("👤 Name:", name);
+    console.log("🧾 Order ID:", order_id);
+
+    // 🔥 MSG91 NEW FLOW API CALL
     const response = await axios.post(
-  "https://api.msg91.com/api/v5/flow/",
-  {
-    template_id: "69cbdc2eef9bfa0315021422",
-    sender: process.env.MSG91_SENDER_ID,
-    short_url: "0",
-    recipients: [
+      "https://control.msg91.com/api/v5/oneapi/api/flow/order-created-flow/run",
       {
-        mobiles: mobile,
-        var1: name,
-        var2: order_id
+        data: {
+          sendTo: [
+            {
+              to: [
+                {
+                  mobiles: "91" + mobile, // ✅ IMPORTANT (India format)
+                  variables: {
+                    var1: {
+                      type: "text",
+                      value: name
+                    },
+                    var2: {
+                      type: "text",
+                      value: order_id
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        headers: {
+          authkey: process.env.MSG91_AUTH_KEY,
+          "Content-Type": "application/json"
+        }
       }
-    ]
-  },
-  {
-    headers: {
-      authkey: process.env.MSG91_AUTH_KEY,
-      "Content-Type": "application/json"
-    }
-  }
-);
+    );
 
-    console.log("SMS Sent:", response.data);
+    console.log("✅ MSG91 Response:", response.data);
 
-    res.json({ success: true, data: response.data });
+    res.json({
+      success: true,
+      msg91: response.data
+    });
+
   } catch (error) {
-    console.error("SMS Error:", error.response?.data || error.message);
-    res.status(500).json({ error: "SMS failed" });
+    console.error("❌ SMS ERROR:");
+    console.error(error.response?.data || error.message);
+
+    res.status(500).json({
+      success: false,
+      error: error.response?.data || error.message
+    });
   }
 });
 
-// 🧪 Test route
+// 🧪 TEST ROUTE
 app.get("/", (req, res) => {
-  res.send("SMS Server Running 🚀");
+  res.send("🚀 SMS Server Running");
 });
 
 app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+  console.log(`🚀 Server running on port ${PORT}`);
 });
